@@ -22,7 +22,6 @@ Endpoints:
 import json
 import bcrypt
 from datetime import date
-
 from django.core import signing
 from django.core.signing import BadSignature, SignatureExpired
 from django.http import JsonResponse

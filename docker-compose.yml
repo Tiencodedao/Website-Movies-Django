@@ -1,22 +1,22 @@
 services:
 
   db:
-    image: mysql:8.0
+    image: postgres:16-alpine
     container_name: cinema_db
     restart: unless-stopped
     env_file: .env.docker
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pRoot@Secure2024"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cinema"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 30s
+      start_period: 15s
     volumes:
-      - db_data:/var/lib/mysql
+      - pg_data:/var/lib/postgresql/data
       - ./cinema.sql:/docker-entrypoint-initdb.d/01_cinema.sql
     # SECURITY: DB không expose port ra ngoài (chỉ dùng nội bộ qua backend network)
     # ports:
-    #   - "3307:3306"   # Bỏ comment chỉ khi cần debug local
+    #   - "5432:5432"   # Bỏ comment chỉ khi cần debug local
     networks:
       - backend       # DB chỉ nằm trong backend network — hoàn toàn ẩn với Nginx
 
@@ -59,22 +59,23 @@ services:
     networks:
       - frontend      # Nginx chỉ nằm frontend — KHÔNG thấy DB
 
-  phpmyadmin:
-    image: phpmyadmin:latest
-    container_name: cinema_phpmyadmin
+  adminer:
+    image: adminer:latest
+    container_name: cinema_adminer
     restart: unless-stopped
-    env_file: .env.docker
+    environment:
+      ADMINER_DEFAULT_SERVER: db
     ports:
-      - "8080:80"
+      - "8080:8080"
     depends_on:
       db:
         condition: service_healthy
     networks:
-      - backend          # phpMyAdmin cần truy cập DB (backend only)
+      - backend          # Adminer cần truy cập DB (backend only)
 
 volumes:
-  db_data:
-    name: cinema_db_data
+  pg_data:
+    name: cinema_pg_data
   static_volume:
     name: cinema_static
   media_volume:

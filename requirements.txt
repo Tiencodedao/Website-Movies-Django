@@ -4,7 +4,7 @@ gunicorn==21.2.0
 whitenoise==6.9.0
 
 #Database 
-mysqlclient==2.2.8
+psycopg2-binary==2.9.10
 
 #Auth & Security
 bcrypt==5.0.0
@@ -18,3 +18,6 @@ Pillow==11.3.0
 
 #Mobile API — CORS cho Flutter
 django-cors-headers==4.3.1
+
+
+urllib3==1.26.18

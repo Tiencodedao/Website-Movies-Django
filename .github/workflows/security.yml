@@ -69,15 +69,12 @@ jobs:
           ALLOWED_HOSTS=localhost,127.0.0.1
           DB_HOST=db
           DB_NAME=cinema
-          DB_USER=root
+          DB_USER=postgres
           DB_PASSWORD=Root@Secure2024
-          DB_PORT=3306
-          MYSQL_ROOT_PASSWORD=Root@Secure2024
-          MYSQL_DATABASE=cinema
-          PMA_HOST=db
-          PMA_PORT=3306
-          PMA_USER=root
-          PMA_PASSWORD=Root@Secure2024
+          DB_PORT=5432
+          POSTGRES_DB=cinema
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=Root@Secure2024
           EOF
 
       - name: "Start services with Docker Compose"

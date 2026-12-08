@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -54,41 +55,33 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'cinema_django.wsgi.application'
 
-# Cloud SQL: tách thành 3 biến để tránh lỗi parse dấu ':' trong --set-env-vars
-_SQL_PROJECT = os.getenv('CLOUD_SQL_PROJECT', '')
-_SQL_REGION = os.getenv('CLOUD_SQL_REGION', 'asia-southeast1')
-_SQL_INSTANCE = os.getenv('CLOUD_SQL_INSTANCE', '')
+# Database: ưu tiên DATABASE_URL (Supabase/cloud), fallback về biến DB_* (Docker local)
+_DATABASE_URL = os.getenv('DATABASE_URL', '')
 
-if _SQL_PROJECT and _SQL_INSTANCE:
-    # Kết nối Cloud SQL qua Unix socket (Cloud Run)
-    _SOCKET_PATH = f'/cloudsql/{_SQL_PROJECT}:{_SQL_REGION}:{_SQL_INSTANCE}'
+if _DATABASE_URL:
+    _u = urlparse(_DATABASE_URL)
     DATABASES = {
         'default': {
-            'ENGINE': 'django.db.backends.mysql',
-            'NAME': os.getenv('DB_NAME', 'cinema'),
-            'USER': os.getenv('DB_USER', 'root'),
-            'PASSWORD': os.getenv('DB_PASSWORD', '123456'),
-            'HOST': 'localhost',
-            'PORT': '',
-            'OPTIONS': {
-                'charset': 'utf8mb4',
-                'unix_socket': _SOCKET_PATH,
-            },
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': _u.path.lstrip('/'),
+            'USER': unquote(_u.username or ''),
+            'PASSWORD': unquote(_u.password or ''),
+            'HOST': _u.hostname,
+            'PORT': str(_u.port or 5432),
+            'OPTIONS': {'sslmode': os.getenv('DB_SSLMODE', 'require')},
         }
     }
 else:
-    # Kết nối MySQL TCP thông thường (local dev / Docker)
+    _sslmode = os.getenv('DB_SSLMODE', '')
     DATABASES = {
         'default': {
-            'ENGINE': 'django.db.backends.mysql',
+            'ENGINE': 'django.db.backends.postgresql',
             'NAME': os.getenv('DB_NAME', 'cinema'),
-            'USER': os.getenv('DB_USER', 'root'),
+            'USER': os.getenv('DB_USER', 'postgres'),
             'PASSWORD': os.getenv('DB_PASSWORD', '123456'),
             'HOST': os.getenv('DB_HOST', 'localhost'),
-            'PORT': os.getenv('DB_PORT', '3306'),
-            'OPTIONS': {
-                'charset': 'utf8mb4',
-            },
+            'PORT': os.getenv('DB_PORT', '5432'),
+            **({'OPTIONS': {'sslmode': _sslmode}} if _sslmode else {}),
         }
     }
 
@@ -116,10 +109,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = '/login/'
 SESSION_COOKIE_AGE = 86400  # 1 ngày
 
-# Cloud Run: HTTPS được xử lý bởi load balancer, cần khai báo trusted origins
+# Trusted origins cho Render/Koyeb/local
 CSRF_TRUSTED_ORIGINS = [
-    'https://*.run.app',
-    'https://cinema-app-167139522127.asia-southeast1.run.app',
+    'https://*.onrender.com',
+    'https://*.koyeb.app',
     'http://localhost',
     'http://127.0.0.1',
 ]
